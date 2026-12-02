@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Harmony-path Ledger tool</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="head">
+    <h1>Harmony-path Ledger tool</h1>
+    <details class="info" name="info">
+      <summary aria-label="About this tool" title="About this tool">i</summary>
+      <div>Move migrated ONE on <strong>Ethereum Mainnet</strong> held at a Ledger address on the Harmony derivation path <code>m/44'/1023'/0'/0/0</code>.</div>
+    </details>
+  </div>
+
+  <div class="warning">
+    <p><strong>Use at your own risk.</strong> Unofficial, not affiliated with or endorsed by Harmony or
+      Ledger, not audited. Transactions cannot be reversed and need <strong>blind signing</strong>.
+      If this page or your computer were compromised, only what you read on the Ledger screen protects you.</p>
+  </div>
+
+  <p class="danger"><strong>Never type your recovery phrase, private key, PIN or passphrase into any
+    website.</strong> This page never asks for them.</p>
+
+  <p id="unsupported" class="error" hidden></p>
+
+  <div id="app" hidden>
+    <div id="pending" class="warning" hidden>
+      <p>A transaction from this browser has no confirmed result:
+        <a id="pending-link" target="_blank" rel="noopener noreferrer"></a>. It may have been sent.
+        Check it there before preparing another.</p>
+      <button id="dismiss" type="button">I have checked it, continue</button>
+    </div>
+
+    <section>
+      <div class="head">
+        <h2>1. Connect</h2>
+        <details class="info" name="info">
+          <summary aria-label="About connecting" title="About connecting">i</summary>
+          <div>Nano S Plus, unlocked the same way as when you used your Harmony address (with or without a passphrase), <strong>Eth Recovery</strong> app open, Ledger Wallet closed. Use Chrome, Edge or Brave on a computer.</div>
+        </details>
+      </div>
+      <p class="app">On the Ledger, open the <strong>Eth Recovery</strong> app (not the Ethereum app).</p>
+      <label for="rpc">Ethereum RPC URL (the provider sees your address)</label>
+      <input id="rpc" type="url" value="https://ethereum-rpc.publicnode.com" spellcheck="false" autocomplete="off">
+      <button id="connect" type="button">Connect Ledger</button>
+      <dl id="wallet" hidden>
+        <dt>Harmony address</dt><dd id="one1"></dd>
+        <dt>Same address on Ethereum</dt><dd id="address"></dd>
+        <dt>ONE balance</dt><dd id="one-balance"></dd>
+        <dt>ETH for gas</dt><dd id="eth-balance"></dd>
+      </dl>
+      <p id="wallet-note" class="note" hidden>Check that the Harmony address is yours. If it is not, stop. Make sure you are using the
+        Ledger with the right recovery phrase and the same passphrase choice (with or without one), then
+        connect again.</p>
+    </section>
+
+    <section id="actions" hidden>
+      <div class="head">
+        <h2>2. Choose an action</h2>
+        <details class="info" name="info">
+          <summary aria-label="About the two actions" title="About the two actions">i</summary>
+          <div><p><strong>Withdraw:</strong> the ONE returns to your Harmony-path address. Compare the vault address with the vault operator's own announcement.</p><p><strong>Transfer:</strong> the destination is read from your Ledger, so it cannot be mistyped. Close Eth Recovery, open the official <strong>Ethereum</strong> app, then read and verify the address. Account 0 is the first Ledger Wallet account (<code>m/44'/60'/0'/0/0</code>). Afterwards, switch back to <strong>Eth Recovery</strong>.</p></div>
+        </details>
+      </div>
+      <div class="tabs">
+        <button id="tab-withdraw" type="button" aria-pressed="true">Withdraw from vault</button>
+        <button id="tab-transfer" type="button" aria-pressed="false">Transfer to Ethereum path</button>
+      </div>
+
+      <div id="withdraw">
+        <label for="vault">Vault address</label>
+        <input id="vault" type="text" spellcheck="false" autocomplete="off" placeholder="0x...">
+        <button id="check-vault" type="button">Check vault</button>
+        <p id="vault-info" class="note"></p>
+      </div>
+
+      <div id="transfer" hidden>
+        <ol class="app">
+          <li id="step-read">Open the <strong>Ethereum</strong> app, then press <strong>Read destination from
+            Ledger</strong>.</li>
+          <li>Switch back to the <strong>Eth Recovery</strong> app, then prepare and sign.</li>
+        </ol>
+        <p class="warning"><strong>Passphrase:</strong> the destination belongs to whatever the Ledger is
+          unlocked with now. If that includes a passphrase, you can reach the ONE only with the same
+          recovery phrase <em>and</em> passphrase. Do not transfer unless you have both recorded.</p>
+        <label for="account">Ethereum account number</label>
+        <input id="account" type="number" min="0" max="99" step="1" value="0">
+        <button id="read-recipient" type="button">Read destination from Ledger</button>
+        <p id="recipient-info" class="note"></p>
+        <p id="recipient-balance" class="note"></p>
+        <label id="recipient-check" class="check" hidden><input id="recipient-ok" type="checkbox"> I have
+          compared this address with an account I can open (for example in Ledger Wallet).</label>
+      </div>
+
+      <label for="amount">Amount (ONE)</label>
+      <div class="row">
+        <input id="amount" type="text" inputmode="decimal" autocomplete="off">
+        <button id="max" type="button">Max</button>
+      </div>
+      <p class="note">Tip: Try a small amount as a test transaction.</p>
+      <label for="max-fee">Max fee (gwei, at most 100)</label>
+      <input id="max-fee" type="text" inputmode="decimal" value="20" autocomplete="off">
+      <p id="prepare-hint" class="note"></p>
+      <button id="prepare" type="button">Prepare and simulate</button>
+    </section>
+
+    <section id="sign-section" hidden>
+      <div class="head">
+        <h2>3. Sign on the Ledger</h2>
+        <details class="info" name="info">
+          <summary aria-label="About signing" title="About signing">i</summary>
+          <div>Both settings are in the <strong>Eth Recovery</strong> app on the Ledger. Letter case on the device may differ from this page, and addresses may be shortened with "...".</div>
+        </details>
+      </div>
+      <dl id="summary"></dl>
+      <p>Turn on <strong>Blind signing</strong> and <strong>Debug contracts</strong>.</p>
+      <p>The Ledger first asks you to confirm <strong>your own address</strong> (as in section 1). Approve it
+        only if it matches. It should then show:</p>
+      <table><tbody id="screens"></tbody></table>
+      <p><strong>Reject</strong> if anything differs, or if the selector and both fields do not appear.</p>
+      <label class="check"><input id="blind" type="checkbox"> I choose to use blind signing, and I will turn
+        it off afterwards.</label>
+      <button id="sign" type="button" disabled>Sign on Ledger</button>
+    </section>
+
+    <section id="send-section" hidden>
+      <h2>4. Send</h2>
+      <p id="send-unsent">Signed, <strong>not sent yet</strong>. Turn blind signing and Debug contracts off now.
+        Sending is public and cannot be undone.</p>
+      <p id="send-attempted" class="error" hidden><strong>This may have been sent.</strong> Check the
+        transaction below. Pressing <strong>Send</strong> again checks it and, only if the network does
+        not know it, sends the same signed transaction again.</p>
+      <p id="tx-line" hidden>Transaction: <a id="tx-link" target="_blank" rel="noopener noreferrer"></a></p>
+      <label for="phrase">To send, type exactly this text:</label>
+      <code id="phrase-expected" class="phrase"></code>
+      <input id="phrase" type="text" spellcheck="false" autocomplete="off" aria-describedby="phrase-hint">
+      <p id="phrase-hint" class="note error" hidden>Text doesn't match yet. Capital letters and numbers must be exact.</p>
+      <button id="send" type="button" disabled>Send</button>
+    </section>
+
+    <section>
+      <h2>Status</h2>
+      <p id="latest">Nothing yet.</p>
+      <details>
+        <summary>History</summary>
+        <ul id="log"></ul>
+      </details>
+    </section>
+  </div>
+
+  <p class="note">Version (the commit this page was built from): <code>__VERSION__</code></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

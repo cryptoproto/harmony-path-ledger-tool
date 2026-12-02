@@ -1,0 +1,38 @@
+{
+  "name": "harmony-path-ledger-tool",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "verify-address": "node src/verify-address.mjs",
+    "check-ledger-address": "node src/check-ledger-address.mjs",
+    "test-ledger-signing": "node src/test-ledger-signing.mjs",
+    "test-ledger-withdraw": "node src/test-ledger-withdraw.mjs",
+    "read-vaults": "node src/read-vaults.mjs",
+    "prepare-withdrawal": "node src/prepare-withdrawal.mjs",
+    "sign-withdrawal-offline": "node src/sign-withdrawal-offline.mjs",
+    "verify-signed-transaction": "node src/verify-signed-transaction.mjs",
+    "broadcast-withdrawal": "node src/broadcast-withdrawal.mjs",
+    "test": "node --import ./test/use-test-config.mjs --test 'test/*.test.mjs'",
+    "withdraw": "node src/vault.mjs withdraw",
+    "approve": "node src/vault.mjs approve",
+    "deposit": "node src/vault.mjs deposit",
+    "transfer": "node src/vault.mjs transfer",
+    "build-web": "node scripts/build-web.mjs"
+  },
+  "dependencies": {
+    "@ledgerhq/context-module": "2.9.0",
+    "@ledgerhq/device-management-kit": "1.12.0",
+    "@ledgerhq/device-signer-kit-ethereum": "1.18.3",
+    "@ledgerhq/device-transport-kit-node-hid": "1.0.1",
+    "@ledgerhq/device-transport-kit-web-hid": "1.2.4",
+    "ethers": "6.14.1",
+    "rxjs": "7.8.2"
+  },
+  "overrides": {
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

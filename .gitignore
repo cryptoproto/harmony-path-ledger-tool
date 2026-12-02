@@ -1,0 +1,11 @@
+node_modules/
+# Personal settings, records and documents
+private/
+# Working files of a withdrawal
+signed-transaction.json
+unsigned-transaction.json
+broadcast-*.json
+.env
+.DS_Store
+# Built web page
+dist/
