@@ -11,6 +11,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="topbar">
+  <!-- Links to this page use "#": reloading it would drop a signed transaction. -->
+  <a class="brand" href="#"><span class="brand-mark" aria-hidden="true">&#9672;</span>ONE<span class="brand-light">Tools</span></a>
+  <nav class="tool-nav" aria-label="Tools">
+    <span class="tools-label" aria-hidden="true">Tools</span>
+    <a href="https://cryptoproto.github.io/harmony-one-yield/" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">Yield estimator<span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="#" aria-current="page">Ledger tool</a>
+  </nav>
+</header>
 <main>
   <div class="head">
     <h1>Harmony-path Ledger tool</h1>
@@ -50,7 +59,7 @@
       <p class="app">On the Ledger, open the <strong>Eth Recovery</strong> app (not the Ethereum app).</p>
       <label for="rpc">Ethereum RPC URL (the provider sees your address)</label>
       <input id="rpc" type="url" value="https://ethereum-rpc.publicnode.com" spellcheck="false" autocomplete="off">
-      <button id="connect" type="button">Connect Ledger</button>
+      <button id="connect" class="primary" type="button">Connect Ledger</button>
       <dl id="wallet" hidden>
         <dt>Harmony address</dt><dd id="one1"></dd>
         <dt>Same address on Ethereum</dt><dd id="address"></dd>
@@ -109,7 +118,7 @@
       <label for="max-fee">Max fee (gwei, at most 100)</label>
       <input id="max-fee" type="text" inputmode="decimal" value="20" autocomplete="off">
       <p id="prepare-hint" class="note"></p>
-      <button id="prepare" type="button">Prepare and simulate</button>
+      <button id="prepare" class="primary" type="button">Prepare and simulate</button>
     </section>
 
     <section id="sign-section" hidden>
@@ -128,7 +137,7 @@
       <p><strong>Reject</strong> if anything differs, or if the selector and both fields do not appear.</p>
       <label class="check"><input id="blind" type="checkbox"> I choose to use blind signing, and I will turn
         it off afterwards.</label>
-      <button id="sign" type="button" disabled>Sign on Ledger</button>
+      <button id="sign" class="primary" type="button" disabled>Sign on Ledger</button>
     </section>
 
     <section id="send-section" hidden>
@@ -143,7 +152,7 @@
       <code id="phrase-expected" class="phrase"></code>
       <input id="phrase" type="text" spellcheck="false" autocomplete="off" aria-describedby="phrase-hint">
       <p id="phrase-hint" class="note error" hidden>Text doesn't match yet. Capital letters and numbers must be exact.</p>
-      <button id="send" type="button" disabled>Send</button>
+      <button id="send" class="primary" type="button" disabled>Send</button>
     </section>
 
     <section>
