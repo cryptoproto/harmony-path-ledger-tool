@@ -1,9 +1,8 @@
 // Confirm the Ledger derives the expected address at the Harmony path.
 // Reads an address only. Signs nothing, uses no network, takes no arguments.
 import { createRequire } from 'node:module';
-import { realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { EXPECTED_ETH_ADDRESS, DERIVATION_PATH } from '../private/my-config.mjs';
+import { isMain } from './cli.mjs';
 
 // require, not import: the Device Management Kit's ES module build does not load in Node.
 const require = createRequire(import.meta.url);
@@ -117,7 +116,7 @@ export async function checkLedgerAddress({
   }
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   let code = 1;
   try {
     const { nodeHidTransportFactory } = require('@ledgerhq/device-transport-kit-node-hid');

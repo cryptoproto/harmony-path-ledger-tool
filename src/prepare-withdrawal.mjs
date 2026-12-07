@@ -3,14 +3,14 @@
 // the one address configured in private/my-config.mjs.
 // No Ledger, no signing, no broadcasting. Needs ETH_RPC_URL (https), which is trusted to answer
 // honestly and learns the wallet address, vault and amount.
-import { realpathSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import {
   Interface, Transaction, formatEther, formatUnits, getAddress, keccak256, parseUnits,
 } from 'ethers';
 import { TOKEN, TOKEN_CODE_HASH, VAULT_CODE_HASH, abi, httpRpc } from './read-vaults.mjs';
 import { EXPECTED_ETH_ADDRESS, TRANSFER_RECIPIENT, VAULTS } from '../private/my-config.mjs';
+import { hex, isMain } from './cli.mjs';
 
 export const OUTPUT_FILE = 'unsigned-transaction.json';
 const WALLET = getAddress(EXPECTED_ETH_ADDRESS);
@@ -47,7 +47,6 @@ const MAX_FEE_CEILING = gwei('100'); // --max-fee-gwei cannot go above this
 const MAX_PRIORITY_FEE = gwei('2');
 const MAX_GAS_LIMIT = 150_000n;
 
-const hex = (n) => `0x${n.toString(16)}`;
 const min = (a, b) => (a < b ? a : b);
 
 /** Decimal ONE (up to 18 places) to base units. Must be positive. */
@@ -259,7 +258,7 @@ export async function prepareWithdrawal({
   return document;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const { values } = parseArgs({
       options: {

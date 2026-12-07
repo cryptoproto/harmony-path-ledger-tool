@@ -1,10 +1,9 @@
 // Find and verify the governor vaults holding this wallet's ONE. Read-only.
 // No Ledger, no signing, no transactions. Needs ETH_RPC_URL (https); there is no default.
 // The RPC provider learns the wallet address, and is trusted to answer honestly.
-import { realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { Interface, formatEther, formatUnits, getAddress, keccak256, zeroPadValue } from 'ethers';
 import { EXPECTED_ETH_ADDRESS, VAULTS } from '../private/my-config.mjs';
+import { hex, isMain } from './cli.mjs';
 
 export const TOKEN = '0xFf74317E948695297acb79Cb2De06111F5Cc16b3';
 export const TOKEN_CODE_HASH = '0x277f937d07613df41830d132315454a36da1eb96d4b07e65998141ebc32613ba';
@@ -25,7 +24,6 @@ export const abi = new Interface([
   'event Withdraw(address indexed caller, address indexed delegator, uint256 assets)',
 ]);
 
-const hex = (n) => `0x${n.toString(16)}`;
 
 /** Never includes the URL in errors: it may contain an API key. */
 export function httpRpc(url) {
@@ -147,7 +145,7 @@ export async function readVaults({ rpc, log = console.log, discover = true, chun
   return { block: number, blockHash: block.hash, vaults, rejected, total, eth };
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const args = process.argv.slice(2);
     const discover = args[0] !== '--no-discovery';

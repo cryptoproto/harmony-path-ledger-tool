@@ -3,8 +3,7 @@
 // named on the command line. Eth Recovery signs this call only with blind signing enabled, which is
 // the user's own decision: this tool never enables or recommends it.
 import { createRequire } from 'node:module';
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import {
   Signature, Transaction, concat, formatEther, formatUnits, getAddress, parseUnits, toBeHex, zeroPadValue,
@@ -15,6 +14,7 @@ import { screenParameter } from './test-ledger-withdraw.mjs';
 import { parseAmount } from './prepare-withdrawal.mjs';
 import { TOKEN } from './read-vaults.mjs';
 import { EXPECTED_ETH_ADDRESS, TRANSFER_RECIPIENT, VAULTS } from '../private/my-config.mjs';
+import { isMain } from './cli.mjs';
 
 const require = createRequire(import.meta.url);
 const { CommandResultStatus } = require('@ledgerhq/device-management-kit');
@@ -179,7 +179,7 @@ export async function signWithdrawal({
   };
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   let code = 1;
   let ledgerUsed = false;
   try {

@@ -2,18 +2,17 @@
 // No Ledger, no signing. Needs ETH_RPC_URL (https), which is trusted to answer honestly.
 // The signed bytes are sent at most once per run, only after a typed confirmation, and are never
 // retried or replaced. If the transaction is already known, nothing is sent: it is only checked.
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { formatEther, formatUnits, getAddress, keccak256, parseUnits } from 'ethers';
 import { TOKEN, TOKEN_CODE_HASH, VAULT_CODE_HASH, abi, httpRpc } from './read-vaults.mjs';
 import { checkMovements, expectedMovements, tokenAbi } from './prepare-withdrawal.mjs';
 import { APPROVED_FILE, SIGNED_FILE, verifySigned } from './verify-signed-transaction.mjs';
 import { EXPECTED_ETH_ADDRESS, TRANSFER_RECIPIENT, VAULTS } from '../private/my-config.mjs';
+import { hex, isMain } from './cli.mjs';
 
 const WALLET = getAddress(EXPECTED_ETH_ADDRESS);
-const hex = (n) => `0x${n.toString(16)}`;
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const must = (ok, what) => { if (!ok) throw new Error(what); };
 
@@ -222,7 +221,7 @@ async function askTerminal(phrase) {
   }
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const { values } = parseArgs({
       options: {

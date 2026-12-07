@@ -3,8 +3,7 @@
 // stages. Both files are untrusted: only their bytes and hashes are read, the bytes must be the
 // action named on the command line, and the signature must be the wallet's over exactly the
 // retained approved payload.
-import { readFileSync, realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import {
   Transaction, dataSlice, formatEther, formatUnits, getAddress, id, keccak256, parseUnits,
@@ -12,6 +11,7 @@ import {
 } from 'ethers';
 import { EXPECTED_ETH_ADDRESS, TRANSFER_RECIPIENT, VAULTS } from '../private/my-config.mjs';
 import { TOKEN } from './read-vaults.mjs';
+import { isMain } from './cli.mjs';
 
 export const SIGNED_FILE = 'signed-transaction.json';
 export const APPROVED_FILE = 'unsigned-transaction.json';
@@ -104,7 +104,7 @@ export function verifySigned({
   return tx;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const { values } = parseArgs({
       options: {

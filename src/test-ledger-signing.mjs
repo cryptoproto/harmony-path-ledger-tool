@@ -2,11 +2,10 @@
 // The transaction can never be included on Ethereum: its nonce is 2^64 - 1 (EIP-2681).
 // Nothing is broadcast, saved or printed from the signature. No network, no arguments.
 import { createRequire } from 'node:module';
-import { realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { Signature, encodeRlp, getBytes, keccak256, recoverAddress, toBeArray } from 'ethers';
 import { checkLedgerAddress, describeError, within } from './check-ledger-address.mjs';
 import { EXPECTED_ETH_ADDRESS, DERIVATION_PATH } from '../private/my-config.mjs';
+import { isMain } from './cli.mjs';
 
 const require = createRequire(import.meta.url);
 const { CommandResultStatus } = require('@ledgerhq/device-management-kit');
@@ -93,7 +92,7 @@ export async function testLedgerSigning({
   return signer;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   let code = 1;
   try {
     const { nodeHidTransportFactory } = require('@ledgerhq/device-transport-kit-node-hid');

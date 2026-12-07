@@ -5,10 +5,11 @@
 // The step "execute" runs the four stages in order, each still its own process, and stops at the first
 // failure. Broadcast still asks for the typed phrase. The computer stays online while signing.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Transaction } from 'ethers';
+import { isMain } from './cli.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ACTIONS = ['withdraw', 'approve', 'deposit', 'transfer'];
@@ -106,7 +107,7 @@ export function archive(root) {
   return folder;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const argv = process.argv.slice(2);
     const all = argv[1] === 'execute';

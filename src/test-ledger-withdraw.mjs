@@ -4,13 +4,12 @@
 // Default: blind signing must be off. With --blind-signing (the user's choice, never enabled or
 // recommended by this tool) it must be on, to check what the "Debug contracts" setting displays.
 import { createRequire } from 'node:module';
-import { realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { Signature, concat, encodeRlp, keccak256, recoverAddress, toBeArray } from 'ethers';
 import { checkLedgerAddress, describeError, within } from './check-ledger-address.mjs';
 import { signingData } from './test-ledger-signing.mjs';
 import { vaultAbi } from './prepare-withdrawal.mjs';
 import { EXPECTED_ETH_ADDRESS, VAULTS, TEST_VAULT } from '../private/my-config.mjs';
+import { isMain } from './cli.mjs';
 
 const require = createRequire(import.meta.url);
 const { CommandResultStatus } = require('@ledgerhq/device-management-kit');
@@ -113,7 +112,7 @@ export async function testLedgerWithdraw({
   return signer;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   let code = 1;
   try {
     const args = process.argv.slice(2);
