@@ -75,7 +75,11 @@ code, a, .note, #log { overflow-wrap: anywhere; }
 .info > div { position: absolute; z-index: 1; top: calc(100% + 0.4rem); left: 0; right: 0; padding: 0.75rem 1rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 20px #1833261f; font-size: 0.9rem; }
 .info > div p { margin: 0 0 0.5rem; }
 .info > div p:last-child { margin: 0; }
-.app { margin: 0.75rem 0; padding: 0.6rem 0.85rem; border: 1px solid #deeadf; border-radius: 8px; background: #f2f7f3; }
+/* Which Ledger app to open: made to stand out, with a different colour for each app. */
+.app { margin: 0.9rem 0; padding: 0.75rem 1rem; border: 2px solid var(--green); border-radius: 10px; background: var(--light); font-size: 1.05rem; line-height: 2; }
+.app::before { content: 'On your Ledger'; display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
+.app-name { display: inline-block; padding: 0 0.55rem; border-radius: 6px; background: var(--green); color: #fff; line-height: 1.7; white-space: nowrap; }
+.app-name.ethereum { background: #3f4fb5; }
 #vault-info { white-space: pre-line; }
 #latest { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 section > details > summary { cursor: pointer; font-size: 0.9rem; }
@@ -84,7 +88,8 @@ button.loading::after { content: ''; display: inline-block; width: 0.9em; height
 @keyframes spin { to { transform: rotate(360deg); } }
 .feedback { margin: 0.5rem 0 0; }
 .feedback:empty { display: none; }
-ol.app { padding-left: 2rem; }
+ol.app { padding-left: 2.25rem; }
+ol.app::before { margin-left: -1.25rem; }
 .note.error { color: var(--bad); }
 .note.ok { color: var(--good); }
 li.done::after { content: '\00a0\2713'; color: var(--good); font-weight: 700; }

@@ -56,7 +56,7 @@
           <div>Nano S Plus, unlocked the same way as when you used your Harmony address (with or without a passphrase), <strong>Eth Recovery</strong> app open, Ledger Wallet closed. Use Chrome, Edge or Brave on a computer.</div>
         </details>
       </div>
-      <p class="app">On the Ledger, open the <strong>Eth Recovery</strong> app (not the Ethereum app).</p>
+      <p class="app">Open the <strong class="app-name">Eth Recovery</strong> app (not the Ethereum app).</p>
       <label for="rpc">Ethereum RPC URL (the provider sees your address)</label>
       <input id="rpc" type="url" value="https://ethereum-rpc.publicnode.com" spellcheck="false" autocomplete="off">
       <p class="note">The Ledger will show your address starting with <strong>0x</strong>, not one1. This is
@@ -96,9 +96,9 @@
 
       <div id="transfer" hidden>
         <ol class="app">
-          <li id="step-read">Open the <strong>Ethereum</strong> app, then press <strong>Read destination from
+          <li id="step-read">Open the <strong class="app-name ethereum">Ethereum</strong> app, then press <strong>Read destination from
             Ledger</strong>.</li>
-          <li>Switch back to the <strong>Eth Recovery</strong> app, then prepare and sign.</li>
+          <li>Switch back to the <strong class="app-name">Eth Recovery</strong> app, then prepare and sign.</li>
         </ol>
         <p class="warning"><strong>Passphrase:</strong> the destination belongs to whatever the Ledger is
           unlocked with now. If that includes a passphrase, you can reach the ONE only with the same
@@ -137,6 +137,7 @@
         </details>
       </div>
       <dl id="summary"></dl>
+      <p class="app">Switch to the <strong class="app-name">Eth Recovery</strong> app before signing.</p>
       <p>Turn on <strong>Blind signing</strong> and <strong>Debug contracts</strong>.</p>
       <p>The Ledger first asks you to confirm <strong>your own address</strong> (as in section 1). Approve it
         only if it matches. It should then show:</p>
