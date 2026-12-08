@@ -59,6 +59,9 @@
       <p class="app">On the Ledger, open the <strong>Eth Recovery</strong> app (not the Ethereum app).</p>
       <label for="rpc">Ethereum RPC URL (the provider sees your address)</label>
       <input id="rpc" type="url" value="https://ethereum-rpc.publicnode.com" spellcheck="false" autocomplete="off">
+      <p class="note">The Ledger will show your address starting with <strong>0x</strong>, not one1. This is
+        expected. Note it and approve. This page then shows both forms: the 0x one must match the Ledger,
+        and the one1 one must be your Harmony address.</p>
       <button id="connect" class="primary" type="button">Connect Ledger</button>
       <dl id="wallet" hidden>
         <dt>Harmony address</dt><dd id="one1"></dd>
@@ -102,6 +105,8 @@
           recovery phrase <em>and</em> passphrase. Do not transfer unless you have both recorded.</p>
         <label for="account">Ethereum account number</label>
         <input id="account" type="number" min="0" max="99" step="1" value="0">
+        <p class="note">The Ledger will show a <strong>0x</strong> address: your destination. It should differ
+          from your Harmony-path address. Approve it, then check that this page shows the same one.</p>
         <button id="read-recipient" type="button">Read destination from Ledger</button>
         <p id="recipient-info" class="note"></p>
         <p id="recipient-balance" class="note"></p>
