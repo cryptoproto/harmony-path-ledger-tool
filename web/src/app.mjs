@@ -154,7 +154,7 @@ async function run(what, operation) {
 async function showBalances() {
   const balances = await readWallet(rpc(), state.wallet);
   state.one = balances.one;
-  $('one-balance').textContent = exactOne(balances.one);
+  $('one-balance').textContent = $('source-balance').textContent = exactOne(balances.one);
   $('eth-balance').textContent = `${formatEther(balances.eth)} ETH`;
 }
 
@@ -178,8 +178,8 @@ $('connect').addEventListener('click', () => run('Connecting', async () => {
   // No await before this: the browser only opens its device chooser straight from a click.
   state.wallet = await readAddress({ transportFactory, ...RECOVERY, log });
   $('one1').textContent = toHarmonyAddress(state.wallet);
-  $('address').textContent = state.wallet;
-  $('one-balance').textContent = $('eth-balance').textContent = 'reading...';
+  $('address').textContent = $('source-address').textContent = state.wallet;
+  for (const id of ['one-balance', 'eth-balance', 'source-balance']) $(id).textContent = 'reading...';
   $('wallet').hidden = $('wallet-note').hidden = $('actions').hidden = false;
   log('Ledger address confirmed.', 'ok');
   await showBalances();
@@ -214,7 +214,7 @@ $('read-recipient').addEventListener('click', () => run('Reading the destination
   const path = ethereumPath(parseAccount($('account').value.trim()));
   const address = await readAddress({ transportFactory, app: ETHEREUM_APP, path, log });
   state.recipient = checkRecipient(state.wallet, address);
-  $('recipient-info').textContent = `Destination (confirmed on the Ledger, m/${path}): ${state.recipient}`;
+  $('recipient-info').textContent = `Destination address (confirmed on the Ledger, m/${path}): ${state.recipient}`;
   log('Destination confirmed. Switch the Ledger back to Eth Recovery.', 'ok');
   await showRecipientBalance();
 }));
@@ -320,7 +320,9 @@ $('send').addEventListener('click', () => run('Sending', async () => {
   // The transaction is done: failing to re-read a balance must not be reported as a failed send.
   if (state.wallet) {
     await showBalances().catch(() => {
-      $('one-balance').textContent = $('eth-balance').textContent = 'not re-read; connect again to refresh';
+      for (const id of ['one-balance', 'eth-balance', 'source-balance']) {
+        $(id).textContent = 'not re-read; connect again to refresh';
+      }
     });
   }
   if (signed.request.action === 'transfer' && state.recipient) await showRecipientBalance();
