@@ -2,7 +2,7 @@
 // A fake RPC stands in for the chain and signatures use throwaway keys. Nothing is sent anywhere.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Interface, Transaction, Wallet, getAddress, parseUnits } from 'ethers';
+import { Interface, Transaction, Wallet, getAddress, keccak256, parseUnits } from 'ethers';
 import * as web from '../web/src/core.mjs';
 import { buildCall as cliCall, vaultAbi } from '../src/prepare-withdrawal.mjs';
 import { TOKEN, TOKEN_CODE_HASH, VAULT_CODE_HASH, abi } from '../src/read-vaults.mjs';
@@ -207,4 +207,96 @@ test('warns at send when the RPC cannot preview the movements', async () => {
   });
   assert.deepEqual(chain.sent, [signed.raw]);
   assert.ok(lines.some((line) => /movements NOT checked before sending/.test(line)));
+});
+
+// USDT: the pinned values, then the same flow with a stand-in for the contract's code.
+const USDT = web.TOKENS.USDT;
+const UNIT = 10n ** 6n;
+const usdtRequest = { action: 'transfer', token: 'USDT', wallet: WALLET, recipient: RECIPIENT, amount: '250.5' };
+const usdtAbi = new Interface([
+  'function balanceOf(address) view returns (uint256)',
+  'function basisPointsRate() view returns (uint256)',
+  'function deprecated() view returns (bool)',
+  'function transfer(address to, uint256 amount) returns (bool)',
+  'event Transfer(address indexed from, address indexed to, uint256 value)',
+]);
+
+test('USDT is pinned to the Tether contract and uses six decimals', () => {
+  assert.equal(USDT.address, '0xdAC17F958D2ee523a2206206994597C13D831ec7');
+  assert.equal(USDT.codeHash, '0xb44fb4e949d0f78f87f79ee46428f23a2a5713ce6fc6e0beb3dda78c2ac1ea55');
+  assert.equal(USDT.decimals, 6);
+  const call = web.buildCall(usdtRequest);
+  assert.equal(call.to, USDT.address);
+  assert.equal(call.data, usdtAbi.encodeFunctionData('transfer', [RECIPIENT, 250_500_000n]));
+  assert.equal(web.exactAmount(250_500_000n, 'USDT'), '250.5 USDT');
+  assert.equal(web.confirmationPhrase(usdtRequest), 'broadcast transfer 250.5 USDT');
+  assert.throws(() => web.parseAmount('1.0000001', 'USDT'), /at most 6 decimals/);
+  assert.throws(() => web.buildCall({ ...usdtRequest, token: 'DAI' }), /ONE or USDT/);
+  assert.throws(() => web.buildCall({ ...requests.withdraw, token: 'USDT' }), /only ONE/);
+  assert.throws(() => web.checkRecipient(WALLET, USDT.address), /destination cannot be/);
+});
+
+function fakeUsdt(over = {}) {
+  const o = { held: 1000n * UNIT, fee: 0n, replaced: false, emitted: 250_500_000n, ...over };
+  const base = fake('transfer');
+  const sent = [];
+  const log = (value) => ({ address: USDT.address, ...usdtAbi.encodeEventLog('Transfer', [WALLET, RECIPIENT, value]) });
+  const rpc = async (method, params) => {
+    const [a, b] = params;
+    if (method === 'eth_getCode' && a === USDT.address) return '0x6001';
+    if (method === 'eth_simulateV1') return [{ calls: [{ status: '0x1', logs: [log(o.emitted)] }] }];
+    if (method === 'eth_getTransactionByHash') {
+      if (!sent.length) throw new Error(`RPC ${method} failed: no result`);
+      return { hash: a };
+    }
+    if (method === 'eth_sendRawTransaction') {
+      sent.push(a);
+      return Transaction.from(a).hash;
+    }
+    if (method === 'eth_getTransactionReceipt') {
+      return {
+        transactionHash: a, from: WALLET, to: USDT.address, status: '0x1', logs: [log(o.emitted)],
+        blockNumber: '0x20', gasUsed: '0xf000', effectiveGasPrice: '0x3b9aca00',
+      };
+    }
+    if (method === 'eth_call' && a.to === USDT.address) {
+      const parsed = usdtAbi.parseTransaction({ data: a.data });
+      if (parsed.name === 'transfer') return '0x'; // the real contract returns nothing
+      if (parsed.name === 'basisPointsRate') return usdtAbi.encodeFunctionResult(parsed.name, [o.fee]);
+      if (parsed.name === 'deprecated') return usdtAbi.encodeFunctionResult(parsed.name, [o.replaced]);
+      const mined = b === '0x20' ? o.emitted : 0n;
+      const value = parsed.args[0] === RECIPIENT ? mined : o.held - mined;
+      return usdtAbi.encodeFunctionResult('balanceOf', [value]);
+    }
+    return base.rpc(method, params);
+  };
+  return { rpc, sent };
+}
+
+test('USDT: prepares, signs, sends once and reconciles; refuses a changed contract', async (t) => {
+  const pinned = USDT.codeHash;
+  await assert.rejects(web.prepare({ rpc: fakeUsdt().rpc, request: usdtRequest }), /Token code/);
+  USDT.codeHash = keccak256('0x6001');
+  t.after(() => { USDT.codeHash = pinned; });
+
+  for (const [over, message] of [
+    [{ held: 250n * UNIT }, /exceeds your USDT balance/],
+    [{ fee: 1n }, /transfer fee/],
+    [{ replaced: true }, /replaced/],
+    [{ emitted: 250_000_000n }, /movements/],
+  ]) {
+    await assert.rejects(web.prepare({ rpc: fakeUsdt(over).rpc, request: usdtRequest }), message);
+  }
+
+  const chain = fakeUsdt();
+  const { unsigned, tx } = await web.prepare({ rpc: chain.rpc, request: usdtRequest });
+  assert.equal(tx.to, USDT.address);
+  const signature = signer.signingKey.sign(Transaction.from(unsigned).unsignedHash);
+  const signed = web.attachSignature(unsigned, { v: signature.yParity, r: signature.r, s: signature.s }, usdtRequest);
+  // A ONE request must not accept bytes signed for USDT.
+  assert.throws(() => web.checkSigned(signed.serialized, unsigned, { ...usdtRequest, token: 'ONE' }), /does not match/);
+  const common = { rpc: chain.rpc, raw: signed.serialized, unsigned, request: usdtRequest, delayMs: 0 };
+  await assert.rejects(web.broadcast({ ...common, typed: 'broadcast transfer 250.5 ONE' }), /nothing was sent/);
+  await web.broadcast({ ...common, typed: 'broadcast transfer 250.5 USDT' });
+  assert.deepEqual(chain.sent, [signed.serialized]);
 });

@@ -25,7 +25,7 @@
     <h1>Harmony-path Ledger tool</h1>
     <details class="info" name="info">
       <summary aria-label="About this tool" title="About this tool">i</summary>
-      <div>Move migrated ONE on <strong>Ethereum Mainnet</strong> held at a Ledger address on the Harmony derivation path <code>m/44'/1023'/0'/0/0</code>.</div>
+      <div>Move migrated ONE, and send USDT, on <strong>Ethereum Mainnet</strong> from a Ledger address on the Harmony derivation path <code>m/44'/1023'/0'/0/0</code>.</div>
     </details>
   </div>
 
@@ -67,6 +67,7 @@
         <dt>Harmony address</dt><dd id="one1"></dd>
         <dt>Same address on Ethereum</dt><dd id="address"></dd>
         <dt>ONE balance</dt><dd id="one-balance"></dd>
+        <dt>USDT balance</dt><dd id="usdt-balance"></dd>
         <dt>ETH for gas</dt><dd id="eth-balance"></dd>
       </dl>
       <p id="wallet-note" class="note" hidden>Check that the Harmony address is yours. If it is not, stop. Make sure you are using the
@@ -95,13 +96,22 @@
       </div>
 
       <div id="transfer" hidden>
+        <div class="token">
+          <label for="token">Token to transfer</label>
+          <div class="select">
+            <select id="token">
+              <option value="ONE" selected>ONE</option>
+              <option value="USDT">USDT</option>
+            </select>
+          </div>
+        </div>
         <ol class="app">
           <li id="step-read">Open the <strong class="app-name ethereum">Ethereum</strong> app, then press <strong>Read destination from
             Ledger</strong>.</li>
           <li>Switch back to the <strong class="app-name">Eth Recovery</strong> app, then prepare and sign.</li>
         </ol>
         <p class="warning"><strong>Passphrase:</strong> the destination belongs to whatever the Ledger is
-          unlocked with now. If that includes a passphrase, you can reach the ONE only with the same
+          unlocked with now. If that includes a passphrase, you can reach the funds only with the same
           recovery phrase <em>and</em> passphrase. Do not transfer unless you have both recorded.</p>
         <label for="account">Ethereum account number</label>
         <input id="account" type="number" min="0" max="99" step="1" value="0">
@@ -109,17 +119,17 @@
           from your Harmony-path address. Approve it, then check that this page shows the same one.</p>
         <button id="read-recipient" type="button">Read destination from Ledger</button>
         <p class="note">Source address (your Harmony path, m/44'/1023'/0'/0/0): <span id="source-address"></span></p>
-        <p class="note">Source ONE balance: <span id="source-balance"></span></p>
+        <p class="note"><span id="source-balance-label">Source ONE balance: </span><span id="source-balance"></span></p>
         <p id="recipient-info" class="note"></p>
         <p id="recipient-balance" class="note"></p>
         <label id="recipient-check" class="check" hidden><input id="recipient-ok" type="checkbox"> I have
           compared this address with an account I can open (for example in Ledger Wallet).</label>
       </div>
 
-      <label for="amount">Amount (ONE)</label>
+      <label id="amount-label" for="amount">Amount (ONE)</label>
       <div class="row">
         <input id="amount" type="text" inputmode="decimal" autocomplete="off">
-        <button id="max" type="button">Max</button>
+        <button id="max" type="button">All</button>
       </div>
       <p class="note">Tip: Try a small amount as a test transaction.</p>
       <label for="max-fee">Max fee (gwei, at most 100)</label>

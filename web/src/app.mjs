@@ -2,7 +2,7 @@
 import { webHidTransportFactory } from '@ledgerhq/device-transport-kit-web-hid';
 import { formatEther, formatUnits } from 'ethers';
 import {
-  broadcast, checkRecipient, confirmationPhrase, exactOne, httpRpc, plainError, prepare, readVault, readWallet,
+  TOKENS, broadcast, checkRecipient, confirmationPhrase, exactAmount, exactOne, httpRpc, plainError, prepare, readVault, readWallet,
   roundedOne, toHarmonyAddress,
 } from './core.mjs';
 import {
@@ -12,7 +12,8 @@ import {
 const $ = (id) => document.getElementById(id);
 const transportFactory = webHidTransportFactory;
 const state = {
-  wallet: null, one: 0n, action: 'withdraw', vault: null, recipient: null,
+  wallet: null, action: 'withdraw', token: 'ONE', vault: null, recipient: null,
+  balances: null, recipientBalances: null, // { one, usdt } once read
   prepared: null, signed: null, busy: false,
   unresolved: null, // hash of a transaction that may have been sent and has no confirmed result
 };
@@ -76,7 +77,7 @@ function element(tag, text) {
 const typedPhrase = () => $('phrase').value.trim().replace(/\s+/g, ' ');
 
 function refresh() {
-  for (const control of document.querySelectorAll('button, input')) control.disabled = state.busy;
+  for (const control of document.querySelectorAll('button, input, select')) control.disabled = state.busy;
   $('sign').disabled = state.busy || !$('blind').checked;
   const matches = Boolean(state.signed) && typedPhrase() === confirmationPhrase(state.signed.request);
   $('send').disabled = state.busy || !matches;
@@ -113,7 +114,7 @@ function discard() {
 
 /** A new or changed destination has to be confirmed again. */
 function forgetRecipient() {
-  state.recipient = null;
+  state.recipient = state.recipientBalances = null;
   $('recipient-ok').checked = false;
   $('recipient-info').textContent = $('recipient-balance').textContent = '';
 }
@@ -151,27 +152,47 @@ async function run(what, operation) {
   }
 }
 
+/** The token being moved. A vault only holds ONE. */
+const symbol = () => (state.action === 'transfer' ? state.token : 'ONE');
+const held = (balances) => balances[symbol().toLowerCase()];
+const BALANCES = ['one-balance', 'usdt-balance', 'eth-balance', 'source-balance'];
+
+/** The transfer panel's labels and figures for the selected token. */
+function showToken() {
+  $('amount-label').textContent = `Amount (${symbol()})`;
+  $('source-balance-label').textContent = `Source ${state.token} balance: `;
+  if (state.balances) $('source-balance').textContent = exactAmount(held(state.balances), symbol());
+  if (state.recipientBalances) {
+    $('recipient-balance').textContent = `Destination ${state.token} balance: ${
+      exactAmount(state.recipientBalances[state.token.toLowerCase()], state.token)}`;
+  }
+}
+
 async function showBalances() {
   const balances = await readWallet(rpc(), state.wallet);
-  state.one = balances.one;
-  $('one-balance').textContent = $('source-balance').textContent = exactOne(balances.one);
+  state.balances = balances;
+  $('one-balance').textContent = exactOne(balances.one);
+  $('usdt-balance').textContent = exactAmount(balances.usdt, 'USDT');
   $('eth-balance').textContent = `${formatEther(balances.eth)} ETH`;
+  $('source-balance').textContent = exactAmount(balances[state.token.toLowerCase()], state.token);
 }
 
 /** Shown for context only, so a failure here never stops or hides anything else. */
 async function showRecipientBalance() {
   const line = $('recipient-balance');
-  line.textContent = 'Destination ONE balance: reading...';
+  state.recipientBalances = null;
+  line.textContent = 'Destination balance: reading...';
   try {
-    line.textContent = `Destination ONE balance: ${exactOne((await readWallet(rpc(), state.recipient)).one)}`;
+    state.recipientBalances = await readWallet(rpc(), state.recipient);
+    showToken();
   } catch (error) {
-    line.textContent = `Destination ONE balance: not read. ${plainError(describeError(error))}`;
+    line.textContent = `Destination balance: not read. ${plainError(describeError(error))}`;
   }
 }
 
 $('connect').addEventListener('click', () => run('Connecting', async () => {
   discard();
-  state.wallet = state.vault = null;
+  state.wallet = state.vault = state.balances = null;
   forgetRecipient();
   $('wallet').hidden = $('wallet-note').hidden = $('actions').hidden = true;
   $('vault-info').textContent = '';
@@ -179,7 +200,7 @@ $('connect').addEventListener('click', () => run('Connecting', async () => {
   state.wallet = await readAddress({ transportFactory, ...RECOVERY, log });
   $('one1').textContent = toHarmonyAddress(state.wallet);
   $('address').textContent = $('source-address').textContent = state.wallet;
-  for (const id of ['one-balance', 'eth-balance', 'source-balance']) $(id).textContent = 'reading...';
+  for (const id of BALANCES) $(id).textContent = 'reading...';
   $('wallet').hidden = $('wallet-note').hidden = $('actions').hidden = false;
   log('Ledger address confirmed.', 'ok');
   await showBalances();
@@ -193,11 +214,22 @@ function choose(action) {
     $(`tab-${name}`).setAttribute('aria-pressed', String(name === action));
   }
   $('amount').value = '';
+  showToken();
   clearFeedback();
   refresh();
 }
 $('tab-withdraw').addEventListener('click', () => choose('withdraw'));
 $('tab-transfer').addEventListener('click', () => choose('transfer'));
+
+// The destination stays confirmed: it is the same address whichever token is sent.
+$('token').addEventListener('change', () => {
+  discard();
+  state.token = Object.hasOwn(TOKENS, $('token').value) ? $('token').value : 'ONE';
+  $('amount').value = '';
+  showToken();
+  clearFeedback();
+  refresh();
+});
 
 async function checkVault() {
   state.vault = null;
@@ -219,14 +251,14 @@ $('read-recipient').addEventListener('click', () => run('Reading the destination
   await showRecipientBalance();
 }));
 
-$('max').addEventListener('click', () => run('Reading the maximum', async () => {
+$('max').addEventListener('click', () => run('Reading the full balance', async () => {
   discard();
   if (state.action === 'withdraw') {
     await checkVault();
     $('amount').value = formatUnits(state.vault.credit, 18);
   } else {
     await showBalances();
-    $('amount').value = formatUnits(state.one, 18);
+    $('amount').value = formatUnits(held(state.balances), TOKENS[symbol()].decimals);
   }
 }));
 
@@ -238,6 +270,7 @@ $('prepare').addEventListener('click', () => run('Preparing', async () => {
   } else {
     if (!state.recipient) throw new Error('Read the destination from the Ledger first');
     request.recipient = state.recipient;
+    request.token = state.token;
   }
   const maxFeeGwei = $('max-fee').value.trim();
   const prepared = await prepare({ rpc: rpc(), request, maxFeeGwei });
@@ -247,7 +280,7 @@ $('prepare').addEventListener('click', () => run('Preparing', async () => {
   list($('summary'), [
     request.action === 'withdraw'
       ? ['Withdraw', `${request.amount} ONE to your address, from vault ${tx.to}`]
-      : ['Transfer', `${request.amount} ONE to ${request.recipient}`],
+      : ['Transfer', `${request.amount} ${request.token} to ${request.recipient}`],
     ['Nonce', String(tx.nonce)],
     ['Gas limit', String(tx.gasLimit)],
     ['Max cost', `${formatEther(prepared.maxCost)} ETH (max fee ${formatUnits(tx.maxFeePerGas, 'gwei')} gwei)`],
@@ -320,7 +353,7 @@ $('send').addEventListener('click', () => run('Sending', async () => {
   // The transaction is done: failing to re-read a balance must not be reported as a failed send.
   if (state.wallet) {
     await showBalances().catch(() => {
-      for (const id of ['one-balance', 'eth-balance', 'source-balance']) {
+      for (const id of BALANCES) {
         $(id).textContent = 'not re-read; connect again to refresh';
       }
     });

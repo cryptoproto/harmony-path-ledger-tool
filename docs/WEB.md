@@ -3,7 +3,7 @@
 A static page with two actions of the command-line tool, for the same Ledger setup:
 
 - **Withdraw from a vault** to your Harmony-path address (`m/44'/1023'/0'/0/0`).
-- **Transfer ONE** to your own Ethereum-path address (`m/44'/60'/N'/0/0`).
+- **Transfer ONE or USDT** to your own Ethereum-path address (`m/44'/60'/N'/0/0`).
 
 It does not approve or deposit; use the command line for that. The warnings in the
 [user guide](USER-GUIDE.md) apply.
@@ -23,6 +23,8 @@ little ETH at the Harmony-path address for gas.
    typed. Unlock with the passphrase choice under which you want to receive: the address belongs to
    that choice, so without the same passphrase you cannot reach the ONE. Compare it with an account
    you can open, and tick the box.
+   Choose the **token** first: ONE, or USDT (Tether's Ethereum contract, 6 decimals). **All** fills
+   in your whole balance of it. For USDT the device's **To** row is the USDT contract.
 4. **Prepare and simulate**, turn on **Blind signing** and **Debug contracts**, compare every screen
    with the table, and sign. Turn both settings off.
 5. Type the phrase shown and press **Send**.

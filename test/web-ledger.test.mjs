@@ -83,3 +83,15 @@ test('lists the device screens in the order the Ledger shows them', () => {
   assert.equal(rows[3][1], wallet.address);
   assert.equal(rows[6][1], 'about 0.00048 (the device may round)');
 });
+
+test('names the USDT contract in the screens for a USDT transfer', () => {
+  const usdt = { action: 'transfer', token: 'USDT', wallet: wallet.address, recipient: `0x${'22'.repeat(20)}`, amount: '250.5' };
+  const call = buildCall(usdt);
+  const rows = deviceScreens(Transaction.from({
+    type: 2, chainId: 1, nonce: 3, to: call.to, value: 0n, data: call.data, gasLimit: 80_000n,
+    maxFeePerGas: parseUnits('8', 'gwei'), maxPriorityFeePerGas: parseUnits('1', 'gwei'),
+  }), usdt);
+  assert.deepEqual(rows[0], ['Selector', 'A9059CBB']);
+  assert.equal(rows[2][1], '00:00:00:0EEE53A0'); // 250,500,000 units is 0x0EEE53A0
+  assert.deepEqual(rows[5], ['To (the USDT token, not the new address)', '0xdAC17F958D2ee523a2206206994597C13D831ec7']);
+});

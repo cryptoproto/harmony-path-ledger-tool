@@ -1,4 +1,4 @@
-// Chain logic for the web page: vault withdrawal and ONE transfer only. No DOM, no device, no
+// Chain logic for the web page: vault withdrawal, and ONE or USDT transfer only. No DOM, no device, no
 // settings file. The command-line scripts in src/ read private/my-config.mjs, which a public page
 // cannot have, so the checks are repeated here; test/web-core.test.mjs holds the two together.
 import {
@@ -10,6 +10,16 @@ export const TOKEN = '0xFf74317E948695297acb79Cb2De06111F5Cc16b3';
 export const TOKEN_CODE_HASH = '0x277f937d07613df41830d132315454a36da1eb96d4b07e65998141ebc32613ba';
 export const VAULT_CODE_HASH = '0xc1f4cf5c480968601dde8f0e72521acfa7948d4d6b668dfa8f446f81375a47e6';
 
+/** The only tokens this page can transfer. USDT is the contract listed by Tether for Ethereum. */
+export const TOKENS = {
+  ONE: { symbol: 'ONE', address: TOKEN, codeHash: TOKEN_CODE_HASH, decimals: 18 },
+  USDT: {
+    symbol: 'USDT',
+    address: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+    codeHash: '0xb44fb4e949d0f78f87f79ee46428f23a2a5713ce6fc6e0beb3dda78c2ac1ea55',
+    decimals: 6,
+  },
+};
 export const DEFAULT_MAX_FEE_GWEI = '20';
 const MAX_FEE_CEILING = parseUnits('100', 'gwei');
 const MAX_PRIORITY_FEE = parseUnits('2', 'gwei');
@@ -17,6 +27,8 @@ const MAX_GAS_LIMIT = 150_000n;
 
 const abi = new Interface([
   'function balanceOf(address) view returns (uint256)',
+  'function basisPointsRate() view returns (uint256)',
+  'function deprecated() view returns (bool)',
   'function withdraw(uint256 amount, address delegator)',
   'function transfer(address to, uint256 amount) returns (bool)',
   'event Withdraw(address indexed caller, address indexed delegator, uint256 assets)',
@@ -49,10 +61,11 @@ export function toHarmonyAddress(address) {
 const grouped = (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ',');
 
 /** Every decimal, with thousands separators. For the user's own balances and credit. */
-export function exactOne(units) {
-  const [whole, fraction] = formatUnits(units, 18).split('.');
-  return `${grouped(whole)}.${fraction} ONE`;
+export function exactAmount(units, symbol) {
+  const [whole, fraction] = formatUnits(units, TOKENS[symbol].decimals).split('.');
+  return `${grouped(whole)}.${fraction} ${symbol}`;
 }
+export const exactOne = (units) => exactAmount(units, 'ONE');
 
 /** Cut (never rounded up) to two decimals, for figures only shown for context. */
 export function roundedOne(units) {
@@ -130,10 +143,12 @@ async function lookup(rpc, method, params) {
   }
 }
 
-/** Decimal ONE (up to 18 places) to base units. Must be positive. */
-export function parseAmount(text) {
-  must(/^\d+(\.\d{1,18})?$/.test(text ?? ''), 'Amount must be a plain decimal number of ONE (no commas)');
-  const amount = parseUnits(text, 18);
+/** A decimal amount of the token (no more places than it has) to base units. Must be positive. */
+export function parseAmount(text, symbol = 'ONE') {
+  const { decimals } = TOKENS[symbol];
+  must(new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`).test(text ?? ''),
+    `Amount must be a plain decimal number of ${symbol} (no commas, at most ${decimals} decimals)`);
+  const amount = parseUnits(text, decimals);
   must(amount > 0n, 'Amount must be greater than zero');
   return amount;
 }
@@ -149,11 +164,12 @@ async function latestBlock(rpc) {
   return { block, at: hex(Number(block.number)) };
 }
 
-/** The wallet's ONE and ETH balances. */
+/** The wallet's ONE, USDT and ETH balances. */
 export async function readWallet(rpc, wallet) {
   const { at } = await latestBlock(rpc);
   return {
     one: await balanceOf(rpc, TOKEN, wallet, at),
+    usdt: await balanceOf(rpc, TOKENS.USDT.address, wallet, at),
     eth: BigInt(await rpc('eth_getBalance', [wallet, at])),
   };
 }
@@ -175,29 +191,40 @@ export async function readVault(rpc, wallet, vaultText) {
 /** Throws unless `address` may receive a transfer. Returns it checksummed. */
 export function checkRecipient(wallet, address) {
   const recipient = getAddress(address);
-  must(![getAddress(wallet), TOKEN, `0x${'0'.repeat(40)}`].includes(recipient),
+  const contracts = Object.values(TOKENS).map((token) => token.address);
+  must(![getAddress(wallet), ...contracts, `0x${'0'.repeat(40)}`].includes(recipient),
     'The destination cannot be this wallet, the token or the zero address');
   return recipient;
 }
 
 /**
- * The only two calls this page can build. `request` is { action: 'withdraw', wallet, vault, amount }
- * or { action: 'transfer', wallet, recipient, amount }, with `amount` in decimal ONE.
+ * The only calls this page can build. `request` is { action: 'withdraw', wallet, vault, amount }
+ * or { action: 'transfer', wallet, recipient, amount, token }, with `amount` in decimal units of the
+ * token: 'ONE' (the default) or, for a transfer only, 'USDT'.
  */
+const symbolOf = (request) => {
+  const symbol = request.token ?? 'ONE';
+  must(Object.hasOwn(TOKENS, symbol), 'Token must be ONE or USDT');
+  must(request.action === 'transfer' || symbol === 'ONE', 'A vault holds only ONE');
+  return symbol;
+};
+
 export function buildCall(request) {
   const wallet = getAddress(request.wallet);
-  const amount = parseAmount(request.amount);
+  const symbol = symbolOf(request);
+  const token = TOKENS[symbol];
+  const amount = parseAmount(request.amount, symbol);
   if (request.action === 'withdraw') {
     const vault = getAddress(request.vault);
     return {
-      wallet, amount, counterparty: vault, to: vault,
+      wallet, amount, token, counterparty: vault, to: vault,
       data: abi.encodeFunctionData('withdraw', [amount, wallet]),
     };
   }
   must(request.action === 'transfer', 'Action must be withdraw or transfer');
   const recipient = checkRecipient(wallet, request.recipient);
   return {
-    wallet, amount, counterparty: recipient, to: TOKEN,
+    wallet, amount, token, counterparty: recipient, to: token.address,
     data: abi.encodeFunctionData('transfer', [recipient, amount]),
   };
 }
@@ -215,12 +242,12 @@ export function checkUnsigned(serialized, request, maxFee) {
 }
 
 function expectedEvents(request) {
-  const { wallet, amount, counterparty } = buildCall(request);
+  const { wallet, amount, counterparty, token } = buildCall(request);
   const event = (address, name, args) => ({ address, ...abi.encodeEventLog(name, args) });
   return request.action === 'withdraw'
     ? [event(TOKEN, 'Transfer', [counterparty, wallet, amount]),
       event(counterparty, 'Withdraw', [wallet, wallet, amount])]
-    : [event(TOKEN, 'Transfer', [wallet, counterparty, amount])];
+    : [event(token.address, 'Transfer', [wallet, counterparty, amount])];
 }
 
 /** True only if `logs` are exactly the events the action should cause. */
@@ -248,12 +275,19 @@ async function checkMovements(rpc, call, at, request) {
 
 /** Contract and balance checks that must hold at block `at` for the request to make sense. */
 async function checkState(rpc, request, at) {
-  const { wallet, amount, counterparty } = buildCall(request);
-  must(await codeHash(rpc, TOKEN, at) === TOKEN_CODE_HASH, 'Token code does not match');
+  const { wallet, amount, counterparty, token } = buildCall(request);
+  must(await codeHash(rpc, token.address, at) === token.codeHash, 'Token code does not match');
+  if (token.symbol === 'USDT') {
+    // The contract's owner can switch these on; either would change what a transfer does.
+    const read = async (name) => abi.decodeFunctionResult(name,
+      await rpc('eth_call', [{ to: token.address, data: abi.encodeFunctionData(name) }, at]))[0];
+    must(await read('basisPointsRate') === 0n, 'USDT now charges a transfer fee; this page does not handle it');
+    must(!await read('deprecated'), 'This USDT contract is now marked as replaced; do not use this page for it');
+  }
   if (request.action === 'transfer') {
     must(await rpc('eth_getCode', [counterparty, at]) === '0x',
       'The destination has contract code, so it is refused');
-    must(amount <= await balanceOf(rpc, TOKEN, wallet, at), 'Amount exceeds your ONE balance');
+    must(amount <= await balanceOf(rpc, token.address, wallet, at), `Amount exceeds your ${token.symbol} balance`);
   } else {
     must(await codeHash(rpc, counterparty, at) === VAULT_CODE_HASH, 'Vault code does not match the published vault');
     must(amount <= await balanceOf(rpc, counterparty, wallet, at), 'Amount exceeds your credit in this vault');
@@ -343,7 +377,7 @@ async function preflight(rpc, tx, request) {
 
 /** Throws unless the mined transaction did exactly what was approved. */
 async function reconcile(rpc, tx, request, receipt) {
-  const { wallet, amount, counterparty } = buildCall(request);
+  const { wallet, amount, counterparty, token } = buildCall(request);
   must(same(receipt.transactionHash, tx.hash) && same(receipt.from, wallet) && same(receipt.to, tx.to),
     'The receipt is not for this transaction');
   must(BigInt(receipt.status) === 1n, 'The transaction was mined but REVERTED: nothing moved, gas was spent');
@@ -353,14 +387,14 @@ async function reconcile(rpc, tx, request, receipt) {
     - await balanceOf(rpc, contract, owner, hex(block - 1));
   const ok = request.action === 'withdraw'
     ? -(await change(counterparty, wallet)) === amount
-    : -(await change(TOKEN, wallet)) === amount && await change(TOKEN, counterparty) === amount;
+    : -(await change(token.address, wallet)) === amount && await change(token.address, counterparty) === amount;
   must(ok, 'The transaction succeeded, but balances over that block changed by a different amount; '
     + 'check for other activity');
 }
 
 /** The phrase the user types before anything is sent. */
-export const confirmationPhrase = ({ action, amount }) => (action === 'withdraw'
-  ? `broadcast ${amount} ONE` : `broadcast ${action} ${amount} ONE`);
+export const confirmationPhrase = ({ action, amount, token = 'ONE' }) => (action === 'withdraw'
+  ? `broadcast ${amount} ONE` : `broadcast ${action} ${amount} ${token}`);
 
 /**
  * Sends the signed bytes at most once per call and checks the result. If the network already knows

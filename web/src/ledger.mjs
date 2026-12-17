@@ -123,7 +123,7 @@ export function screenParameter(word) {
 
 /** The rows the user must compare with the device before approving. */
 export function deviceScreens(tx, request) {
-  const { wallet, counterparty } = buildCall(request);
+  const { wallet, counterparty, token } = buildCall(request);
   const labels = request.action === 'withdraw'
     ? ['amount', 'your address'] : ['the new address', 'amount'];
   return [
@@ -132,7 +132,7 @@ export function deviceScreens(tx, request) {
     [`Field 2 (${labels[1]})`, screenParameter(tx.data.slice(74))],
     ['From (your address)', wallet],
     ['Amount (ETH)', '0'],
-    [request.action === 'withdraw' ? 'To (the vault)' : 'To (the ONE token, not the new address)',
+    [request.action === 'withdraw' ? 'To (the vault)' : `To (the ${token.symbol} token, not the new address)`,
       request.action === 'withdraw' ? counterparty : tx.to],
     ['Max Fees (ETH)', `about ${formatEther(tx.gasLimit * tx.maxFeePerGas)} (the device may round)`],
   ];

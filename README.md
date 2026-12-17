@@ -34,7 +34,7 @@ The code reads its settings from `private/my-config.mjs`, so it does not run wit
 
 New here? Start with the [user guide](docs/USER-GUIDE.md).
 
-There is also a web page for withdrawing and transferring:
+There is also a web page for withdrawing and transferring (it can transfer USDT as well as ONE):
 <https://cryptoproto.github.io/harmony-path-ledger-tool/>
 
 Read [docs/WEB.md](docs/WEB.md) and the [user guide](docs/USER-GUIDE.md) first. **The tool is not
