@@ -7,11 +7,20 @@ import { build } from 'esbuild';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const PLACEHOLDER = '__VERSION__';
 
-/** The page with its version written in. The placeholder must appear exactly once. */
+// Browsers may keep the script and stylesheet of an earlier release. Naming the commit in their
+// addresses makes a new page load its own.
+const ASSETS = ['href="style.css"', 'src="app.js"'];
+
+/** The page with its version written in. The placeholder and each asset must appear exactly once. */
 export function stamp(html, version) {
   if (html.split(PLACEHOLDER).length !== 2) throw new Error(`index.html must contain ${PLACEHOLDER} exactly once`);
   if (!/^[0-9a-f]{40}( \(modified\))?$/.test(version)) throw new Error('The version must be a commit hash');
-  return html.replace(PLACEHOLDER, version);
+  let page = html.replace(PLACEHOLDER, version);
+  for (const asset of ASSETS) {
+    if (page.split(asset).length !== 2) throw new Error(`index.html must contain ${asset} exactly once`);
+    page = page.replace(asset, `${asset.slice(0, -1)}?v=${version.slice(0, 12)}"`);
+  }
+  return page;
 }
 
 /** The commit being built, marked if the files differ from it. */
@@ -24,6 +33,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   rmSync(`${root}dist`, { recursive: true, force: true });
   mkdirSync(`${root}dist`);
   cpSync(`${root}web/style.css`, `${root}dist/style.css`);
+  // Google Search Console's ownership file: it must sit at the root of the site.
+  cpSync(`${root}web/googleddf1ad5cb0d76a09.html`, `${root}dist/googleddf1ad5cb0d76a09.html`);
   writeFileSync(`${root}dist/index.html`, stamp(readFileSync(`${root}web/index.html`, 'utf8'), version()));
   await build({
     absWorkingDir: root,

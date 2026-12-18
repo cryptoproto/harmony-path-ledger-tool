@@ -15,6 +15,10 @@ test('the build writes the commit hash into the page, exactly once', () => {
   assert.ok(!stamp(page, `${hash} (modified)`).includes('__VERSION__'));
   assert.throws(() => stamp('no placeholder', hash), /exactly once/);
   assert.throws(() => stamp(page, '<script>'), /commit hash/);
+  const stamped = stamp(page, hash);
+  assert.ok(stamped.includes(`href="style.css?v=${hash.slice(0, 12)}"`));
+  assert.ok(stamped.includes(`src="app.js?v=${hash.slice(0, 12)}"`));
+  assert.throws(() => stamp('__VERSION__', hash), /exactly once/);
 });
 
 test('every action in the workflows is pinned to a commit hash', () => {
