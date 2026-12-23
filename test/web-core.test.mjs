@@ -300,3 +300,10 @@ test('USDT: prepares, signs, sends once and reconciles; refuses a changed contra
   await web.broadcast({ ...common, typed: 'broadcast transfer 250.5 USDT' });
   assert.deepEqual(chain.sent, [signed.serialized]);
 });
+
+test('says how much ETH is missing, never less than is needed', () => {
+  assert.equal(web.gasShortfall(10n ** 15n, 10n ** 15n), null);
+  assert.deepEqual(web.gasShortfall(1_000_000_999_999n, 3_000_000_000_001n),
+    { cost: '0.000004', have: '0.000001', short: '0.000002' });
+  assert.deepEqual(web.gasShortfall(0n, 1n), { cost: '0.000001', have: '0.0', short: '0.000001' });
+});

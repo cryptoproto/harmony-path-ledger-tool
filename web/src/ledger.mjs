@@ -12,7 +12,7 @@ import { formatEther, getAddress, getBytes } from 'ethers';
 import { attachSignature, buildCall } from './core.mjs';
 
 export const RECOVERY = { app: 'Eth Recovery', path: "44'/1023'/0'/0/0" };
-export const ETHEREUM_APP = 'Ethereum';
+// Eth Recovery also gives out standard Ethereum-path addresses, so the destination is read with it.
 export const ethereumPath = (account) => {
   if (!Number.isInteger(account) || account < 0 || account > 99) throw new Error('Account number must be 0 to 99');
   return `44'/60'/${account}'/0/0`;
@@ -51,10 +51,11 @@ export function signingData(path, unsigned) {
   return data;
 }
 
-async function confirmedAddress(dmk, sessionId, path, ms) {
+/** The address at `path`. With `checkOnDevice` it waits for the user to approve it on the Ledger. */
+async function deviceAddress(dmk, sessionId, path, ms, checkOnDevice) {
   // The empty context module makes any attempt to fetch signing metadata throw.
   const signer = new SignerEthBuilder({ dmk, sessionId }).withContextModule({}).build();
-  const { observable, cancel } = signer.getAddress(path, { checkOnDevice: true, skipOpenApp: true });
+  const { observable, cancel } = signer.getAddress(path, { checkOnDevice, skipOpenApp: true });
   try {
     const state = await firstValueFrom(observable.pipe(
       filter((s) => [DeviceActionStatus.Completed, DeviceActionStatus.Error,
@@ -71,10 +72,13 @@ async function confirmedAddress(dmk, sessionId, path, ms) {
 
 /**
  * Connects, requires the named app, has the user confirm the address at `path` on the device, runs
- * `use`, and always disconnects. In a browser this must be called straight from a click, because
- * device discovery opens the browser's device chooser.
+ * `use`, and always disconnects. `onAddress`, if given, receives the address before the device asks
+ * for approval, so that the page can show what to compare with. `expect` ({ path, address }) refuses a
+ * device that no longer gives that address, for example one unlocked with another passphrase. In a
+ * browser this must be called straight from a click, because device discovery opens the browser's
+ * device chooser.
  */
-async function withLedger({ transportFactory, app, path, log, ms }, use) {
+async function withLedger({ transportFactory, app, path, log, ms, onAddress, expect }, use) {
   const dmk = new DeviceManagementKitBuilder().addTransport(transportFactory).build();
   let sessionId;
   try {
@@ -94,8 +98,15 @@ async function withLedger({ transportFactory, app, path, log, ms }, use) {
     };
     const open = await send(new GetAppAndVersionCommand(), 'reading the open app');
     if (open.name !== app) throw new Error(`Open the "${app}" app on the Ledger (currently: "${open.name}")`);
+    if (expect && await deviceAddress(dmk, sessionId, expect.path, ms, false) !== getAddress(expect.address)) {
+      throw new Error('This Ledger no longer gives the address you connected. Check the passphrase, or '
+        + 'press Disconnect and connect again');
+    }
+    const shown = onAddress ? await deviceAddress(dmk, sessionId, path, ms, false) : null;
+    if (shown) onAddress(shown);
     log(`Check the address on the Ledger screen (path m/${path}), then approve it there.`);
-    const address = await confirmedAddress(dmk, sessionId, path, ms);
+    const address = await deviceAddress(dmk, sessionId, path, ms, true);
+    if (shown && shown !== address) throw new Error('The Ledger approved a different address from the one shown');
     return await use({ address, send });
   } finally {
     try {
@@ -112,8 +123,8 @@ async function withLedger({ transportFactory, app, path, log, ms }, use) {
 }
 
 /** The address at `path`, after the user approved it on the device. */
-export function readAddress({ transportFactory, app, path, log = () => {}, ms = 120_000 }) {
-  return withLedger({ transportFactory, app, path, log, ms }, ({ address }) => address);
+export function readAddress({ transportFactory, app, path, log = () => {}, ms = 120_000, onAddress, expect }) {
+  return withLedger({ transportFactory, app, path, log, ms, onAddress, expect }, ({ address }) => address);
 }
 
 /** What Eth Recovery's "Debug contracts" screens show for one 32-byte argument. */

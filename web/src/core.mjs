@@ -67,6 +67,18 @@ export function exactAmount(units, symbol) {
 }
 export const exactOne = (units) => exactAmount(units, 'ONE');
 
+const STEP = 10n ** 12n; // six decimals of ETH
+
+/**
+ * Null if `eth` covers `maxCost`. Otherwise the three figures in ETH to six decimals, the cost and the
+ * shortfall rounded up and the balance down, so that adding the shortfall shown is always enough.
+ */
+export function gasShortfall(eth, maxCost) {
+  if (eth >= maxCost) return null;
+  const up = (wei) => formatEther(((wei + STEP - 1n) / STEP) * STEP);
+  return { cost: up(maxCost), have: formatEther((eth / STEP) * STEP), short: up(maxCost - eth) };
+}
+
 /** Cut (never rounded up) to two decimals, for figures only shown for context. */
 export function roundedOne(units) {
   const cents = units / 10n ** 16n;

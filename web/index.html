@@ -18,6 +18,7 @@
     <span class="tools-label" aria-hidden="true">Tools</span>
     <a href="https://cryptoproto.github.io/harmony-one-yield/" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">Yield estimator<span class="sr-only"> (opens in a new tab)</span></a>
     <a href="#" aria-current="page">Ledger tool</a>
+    <button id="disconnect" type="button" title="Forget everything and start again">Disconnect</button>
   </nav>
 </header>
 <main>
@@ -29,15 +30,6 @@
     </details>
   </div>
 
-  <div class="warning">
-    <p><strong>Use at your own risk.</strong> Unofficial, not affiliated with or endorsed by Harmony or
-      Ledger, not audited. Transactions cannot be reversed and need <strong>blind signing</strong>.
-      If this page or your computer were compromised, only what you read on the Ledger screen protects you.</p>
-  </div>
-
-  <p class="danger"><strong>Never type your recovery phrase, private key, PIN or passphrase into any
-    website.</strong> This page never asks for them.</p>
-
   <p id="unsupported" class="error" hidden></p>
 
   <div id="app" hidden>
@@ -48,55 +40,86 @@
       <button id="dismiss" type="button">I have checked it, continue</button>
     </div>
 
-    <section>
-      <div class="head">
-        <h2>1. Connect</h2>
-        <details class="info" name="info">
-          <summary aria-label="About connecting" title="About connecting">i</summary>
-          <div>Nano S Plus, unlocked the same way as when you used your Harmony address (with or without a passphrase), <strong>Eth Recovery</strong> app open, Ledger Wallet closed. Use Chrome, Edge or Brave on a computer.</div>
+    <section id="wizard">
+      <ol id="progress" class="progress" aria-label="Steps" hidden>
+        <li data-step="connect">Connect</li>
+        <li data-step="destination">Destination</li>
+        <li data-step="details">Amount</li>
+        <li data-step="sign">Sign</li>
+        <li data-step="send">Send</li>
+      </ol>
+      <p id="notice" class="note" role="status"></p>
+
+      <div class="screen" data-screen="choose">
+        <h2>What do you want to do?</h2>
+        <div class="warning">
+          <p><strong>Use at your own risk.</strong> Unofficial, not affiliated with or endorsed by Harmony or
+            Ledger, not audited. Transactions cannot be reversed and need <strong>blind signing</strong>.
+            If this page or your computer were compromised, only what you read on the Ledger screen protects you.</p>
+        </div>
+
+        <p class="danger"><strong>Never type your recovery phrase, private key, PIN or passphrase into any
+          website.</strong> This page never asks for them.</p>
+        <details class="before">
+          <summary>Before you start</summary>
+          <ul>
+            <li>A Ledger Nano S Plus, unlocked the same way as when you used your Harmony address (with or without a passphrase).</li>
+            <li>Chrome, Edge or Brave on a computer, with Ledger Wallet closed.</li>
+            <li>A little ETH for gas at your Harmony-path address.</li>
+          </ul>
         </details>
-      </div>
-      <p class="app">Open the <strong class="app-name">Eth Recovery</strong> app (not the Ethereum app).</p>
-      <label for="rpc">Ethereum RPC URL (the provider sees your address)</label>
-      <input id="rpc" type="url" value="https://ethereum-rpc.publicnode.com" spellcheck="false" autocomplete="off">
-      <p class="note">The Ledger will show your address starting with <strong>0x</strong>, not one1. This is
-        expected. Note it and approve. This page then shows both forms: the 0x one must match the Ledger,
-        and the one1 one must be your Harmony address.</p>
-      <button id="connect" class="primary" type="button">Connect Ledger</button>
-      <dl id="wallet" hidden>
-        <dt>Harmony address</dt><dd id="one1"></dd>
-        <dt>Same address on Ethereum</dt><dd id="address"></dd>
-        <dt>ONE balance</dt><dd id="one-balance"></dd>
-        <dt>USDT balance</dt><dd id="usdt-balance"></dd>
-        <dt>ETH for gas</dt><dd id="eth-balance"></dd>
-      </dl>
-      <p id="wallet-note" class="note" hidden>Check that the Harmony address is yours. If it is not, stop. Make sure you are using the
-        Ledger with the right recovery phrase and the same passphrase choice (with or without one), then
-        connect again.</p>
-    </section>
-
-    <section id="actions" hidden>
-      <div class="head">
-        <h2>2. Choose an action</h2>
-        <details class="info" name="info">
-          <summary aria-label="About the two actions" title="About the two actions">i</summary>
-          <div><p><strong>Withdraw:</strong> the ONE returns to your Harmony-path address. Compare the vault address with the vault operator's own announcement.</p><p><strong>Transfer:</strong> the destination is read from your Ledger, so it cannot be mistyped. Close Eth Recovery, open the official <strong>Ethereum</strong> app, then read and verify the address. Account 0 is the first Ledger Wallet account (<code>m/44'/60'/0'/0/0</code>). Afterwards, switch back to <strong>Eth Recovery</strong>.</p></div>
-        </details>
-      </div>
-      <div class="tabs">
-        <button id="tab-withdraw" type="button" aria-pressed="true">Withdraw from vault</button>
-        <button id="tab-transfer" type="button" aria-pressed="false">Transfer to Ethereum path</button>
+        <div class="choices">
+          <button id="tab-withdraw" class="choice" type="button"><strong>Withdraw from vault</strong>
+            <span>ONE returns to your Harmony-path address.</span></button>
+          <button id="tab-transfer" class="choice" type="button"><strong>Transfer ONE or USDT</strong>
+            <span>Move it to your own Ethereum-path address.</span></button>
+        </div>
       </div>
 
-      <div id="withdraw">
-        <label for="vault">Vault address</label>
-        <input id="vault" type="text" spellcheck="false" autocomplete="off" placeholder="0x...">
-        <button id="check-vault" type="button">Check vault</button>
-        <p id="vault-info" class="note"></p>
+      <div class="screen" data-screen="destination" hidden>
+        <h2>Read the destination</h2>
+        <p class="app">Stay in the <strong class="app-name">Eth Recovery</strong> app.</p>
+        <p class="warning"><strong>Passphrase:</strong> the destination belongs to whatever the Ledger is
+          unlocked with now. If that includes a passphrase, you can reach the funds only with the same
+          recovery phrase <em>and</em> passphrase. Do not transfer unless you have both recorded.</p>
+        <div class="account">
+          <label for="account">Ethereum account number (0 is the first Ledger Wallet account)</label>
+          <input id="account" type="number" min="0" max="99" step="1" value="0">
+        </div>
+        <p class="note">The Ledger will show a <strong>0x</strong> address: your destination. Approve it, then
+          check that this page shows the same one.</p>
+        <div id="verify-recipient" class="verify" role="status" hidden><strong>Compare with your Ledger screen, then approve on the Ledger:</strong>
+          <code></code></div>
+        <button id="read-recipient" class="primary" type="button">Read destination from Ledger</button>
+        <p id="recipient-info" class="note"></p>
+        <label id="recipient-check" class="check" hidden><input id="recipient-ok" type="checkbox"> I have
+          compared this address with an account I can open (for example in Ledger Wallet).</label>
+        <div class="nav">
+          <button class="back" type="button">Back</button>
+          <button id="continue" type="button">Continue</button>
+        </div>
       </div>
 
-      <div id="transfer" hidden>
-        <div class="token">
+      <div class="screen" data-screen="connect" hidden>
+        <h2>Connect your Ledger</h2>
+        <p class="app">Open the <strong class="app-name">Eth Recovery</strong> app (not the Ethereum app). Everything here is done in this one app.</p>
+        <p class="note">The Ledger will show your address starting with <strong>0x</strong>, not one1. This is
+          expected. Note it and approve. This page then shows both forms: the 0x one must match the Ledger,
+          and the one1 one must be your Harmony address.</p>
+        <p class="note">Your address will be sent to <strong id="rpc-host"></strong> to read balances. To use another
+          provider, change it under <strong>Advanced settings</strong> first.</p>
+        <div id="verify-wallet" class="verify" role="status" hidden><strong>Compare with your Ledger screen, then approve on the Ledger:</strong>
+          <code></code>
+          <span>Your Harmony address:</span> <code></code></div>
+        <div class="nav">
+          <button class="back" type="button">Back</button>
+          <button id="connect" class="primary" type="button">Connect Ledger</button>
+        </div>
+      </div>
+
+      <div class="screen" data-screen="details" hidden>
+        <h2 id="details-title">Amount</h2>
+        <div id="token-box" class="token">
           <label for="token">Token to transfer</label>
           <div class="select">
             <select id="token">
@@ -105,72 +128,101 @@
             </select>
           </div>
         </div>
-        <ol class="app">
-          <li id="step-read">Open the <strong class="app-name ethereum">Ethereum</strong> app, then press <strong>Read destination from
-            Ledger</strong>.</li>
-          <li>Switch back to the <strong class="app-name">Eth Recovery</strong> app, then prepare and sign.</li>
-        </ol>
-        <p class="warning"><strong>Passphrase:</strong> the destination belongs to whatever the Ledger is
-          unlocked with now. If that includes a passphrase, you can reach the funds only with the same
-          recovery phrase <em>and</em> passphrase. Do not transfer unless you have both recorded.</p>
-        <label for="account">Ethereum account number</label>
-        <input id="account" type="number" min="0" max="99" step="1" value="0">
-        <p class="note">The Ledger will show a <strong>0x</strong> address: your destination. It should differ
-          from your Harmony-path address. Approve it, then check that this page shows the same one.</p>
-        <button id="read-recipient" type="button">Read destination from Ledger</button>
-        <p class="note">Source address (your Harmony path, m/44'/1023'/0'/0/0): <span id="source-address"></span></p>
-        <p class="note"><span id="source-balance-label">Source ONE balance: </span><span id="source-balance"></span></p>
-        <p id="recipient-info" class="note"></p>
-        <p id="recipient-balance" class="note"></p>
-        <label id="recipient-check" class="check" hidden><input id="recipient-ok" type="checkbox"> I have
-          compared this address with an account I can open (for example in Ledger Wallet).</label>
+        <div class="route">
+          <div class="party">
+            <div class="party-head"><span id="source-label">From: your Harmony path</span><strong id="source-balance"></strong></div>
+            <code id="one1"></code>
+            <code id="address"></code>
+          </div>
+          <div id="to-party" class="party">
+            <div class="party-head"><span>To: your Ethereum path</span><strong id="recipient-balance"></strong></div>
+            <code id="recipient-line"></code>
+          </div>
+        </div>
+        <p class="note">ETH balance (for gas): <span id="eth-balance"></span>. If the one1 address is not yours, stop, check your
+          passphrase choice and <button id="reconnect" class="link" type="button">connect again</button>.</p>
+
+        <p id="no-gas" class="note error" role="status"></p>
+
+        <div id="withdraw">
+          <label for="vault">Vault address (compare it with the vault operator's own announcement)</label>
+          <div class="row">
+            <input id="vault" type="text" spellcheck="false" autocomplete="off" placeholder="0x...">
+            <button id="check-vault" type="button">Check vault</button>
+          </div>
+          <div id="vault-info"></div>
+        </div>
+
+        <label id="amount-label" for="amount">Amount (ONE)</label>
+        <div class="row">
+          <input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Try a small amount first">
+          <button id="max" type="button">All</button>
+        </div>
+        <p id="amount-problem" class="note error" role="status"></p>
+        <p id="prepare-hint" class="note"></p>
+        <div class="nav">
+          <button class="back" type="button">Back</button>
+          <button id="prepare" class="primary" type="button">Prepare and simulate</button>
+        </div>
       </div>
 
-      <label id="amount-label" for="amount">Amount (ONE)</label>
-      <div class="row">
-        <input id="amount" type="text" inputmode="decimal" autocomplete="off">
-        <button id="max" type="button">All</button>
+      <div id="sign-section" class="screen" data-screen="sign" hidden>
+        <div class="head">
+          <h2>Sign on the Ledger</h2>
+          <details class="info" name="info">
+            <summary aria-label="About signing" title="About signing">i</summary>
+            <div>Both settings are in the <strong>Eth Recovery</strong> app on the Ledger. Letter case on the device may differ from this page, and addresses may be shortened with "...".</div>
+          </details>
+        </div>
+        <p id="gas-short" class="danger" role="alert" hidden></p>
+        <dl id="summary"></dl>
+        <p class="app">Stay in the <strong class="app-name">Eth Recovery</strong> app.</p>
+        <p>Turn on <strong>Blind signing</strong> and <strong>Debug contracts</strong>.</p>
+        <p>The Ledger first asks you to confirm <strong>your own address</strong> (the one you connected). Approve it
+          only if it matches. It should then show:</p>
+        <table><tbody id="screens"></tbody></table>
+        <p><strong>Reject</strong> if anything differs, or if the selector and both fields do not appear.</p>
+        <label class="check"><input id="blind" type="checkbox"> I choose to use blind signing, and I will turn
+          it off afterwards.</label>
+        <div class="nav">
+          <button class="back" type="button">Back</button>
+          <button id="sign" class="primary" type="button" disabled>Sign on Ledger</button>
+        </div>
       </div>
-      <p class="note">Tip: Try a small amount as a test transaction.</p>
-      <label for="max-fee">Max fee (gwei, at most 100)</label>
-      <input id="max-fee" type="text" inputmode="decimal" value="20" autocomplete="off">
-      <p id="prepare-hint" class="note"></p>
-      <button id="prepare" class="primary" type="button">Prepare and simulate</button>
-    </section>
 
-    <section id="sign-section" hidden>
-      <div class="head">
-        <h2>3. Sign on the Ledger</h2>
-        <details class="info" name="info">
-          <summary aria-label="About signing" title="About signing">i</summary>
-          <div>Both settings are in the <strong>Eth Recovery</strong> app on the Ledger. Letter case on the device may differ from this page, and addresses may be shortened with "...".</div>
-        </details>
+      <div id="send-section" class="screen" data-screen="send" hidden>
+        <h2>Send</h2>
+        <p id="send-unsent">Signed, <strong>not sent yet</strong>. Turn blind signing and Debug contracts off now.
+          Sending is public and cannot be undone.</p>
+        <p id="send-attempted" class="error" hidden><strong>This may have been sent.</strong> Check the
+          transaction below. Pressing <strong>Send</strong> again checks it and, only if the network does
+          not know it, sends the same signed transaction again.</p>
+        <p id="tx-line" hidden>Transaction: <a id="tx-link" target="_blank" rel="noopener noreferrer"></a></p>
+        <p id="gas-short-send" class="danger" role="alert" hidden></p>
+        <label for="phrase">To send, type exactly this text:</label>
+        <code id="phrase-expected" class="phrase"></code>
+        <input id="phrase" type="text" spellcheck="false" autocomplete="off" aria-describedby="phrase-hint">
+        <p id="phrase-hint" class="note error" hidden>Text doesn't match yet. Capital letters and numbers must be exact.</p>
+        <div class="nav">
+          <button id="send-back" class="back" type="button">Discard and go back</button>
+          <button id="send" class="primary" type="button" disabled>Send</button>
+        </div>
       </div>
-      <dl id="summary"></dl>
-      <p class="app">Switch to the <strong class="app-name">Eth Recovery</strong> app before signing.</p>
-      <p>Turn on <strong>Blind signing</strong> and <strong>Debug contracts</strong>.</p>
-      <p>The Ledger first asks you to confirm <strong>your own address</strong> (as in section 1). Approve it
-        only if it matches. It should then show:</p>
-      <table><tbody id="screens"></tbody></table>
-      <p><strong>Reject</strong> if anything differs, or if the selector and both fields do not appear.</p>
-      <label class="check"><input id="blind" type="checkbox"> I choose to use blind signing, and I will turn
-        it off afterwards.</label>
-      <button id="sign" class="primary" type="button" disabled>Sign on Ledger</button>
-    </section>
 
-    <section id="send-section" hidden>
-      <h2>4. Send</h2>
-      <p id="send-unsent">Signed, <strong>not sent yet</strong>. Turn blind signing and Debug contracts off now.
-        Sending is public and cannot be undone.</p>
-      <p id="send-attempted" class="error" hidden><strong>This may have been sent.</strong> Check the
-        transaction below. Pressing <strong>Send</strong> again checks it and, only if the network does
-        not know it, sends the same signed transaction again.</p>
-      <p id="tx-line" hidden>Transaction: <a id="tx-link" target="_blank" rel="noopener noreferrer"></a></p>
-      <label for="phrase">To send, type exactly this text:</label>
-      <code id="phrase-expected" class="phrase"></code>
-      <input id="phrase" type="text" spellcheck="false" autocomplete="off" aria-describedby="phrase-hint">
-      <p id="phrase-hint" class="note error" hidden>Text doesn't match yet. Capital letters and numbers must be exact.</p>
-      <button id="send" class="primary" type="button" disabled>Send</button>
+      <div class="screen" data-screen="done" hidden>
+        <h2>Done</h2>
+        <p id="done-text" class="ok"></p>
+        <p><a id="done-link" target="_blank" rel="noopener noreferrer">View the transaction on Etherscan</a></p>
+        <button id="again" class="primary" type="button">Do something else</button>
+      </div>
+
+      <details class="advanced">
+        <summary>Advanced settings</summary>
+        <label for="rpc">Ethereum RPC URL (the provider sees your address)</label>
+        <input id="rpc" type="url" value="https://ethereum-rpc.publicnode.com" spellcheck="false" autocomplete="off">
+        <label for="max-fee">Max fee (gwei, at most 100)</label>
+        <input id="max-fee" type="text" inputmode="decimal" value="20" autocomplete="off">
+      </details>
     </section>
 
     <section>

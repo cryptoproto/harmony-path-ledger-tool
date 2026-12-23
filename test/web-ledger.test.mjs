@@ -22,7 +22,7 @@ await build({
   outfile, bundle: true, format: 'esm', platform: 'browser', logLevel: 'error',
 });
 const {
-  ETHEREUM_APP, deviceScreens, ethereumPath, parseAccount, readAddress, sign, fakeLedger,
+  RECOVERY, deviceScreens, ethereumPath, parseAccount, readAddress, sign, fakeLedger,
 } = await import(pathToFileURL(outfile));
 rmSync(folder, { recursive: true });
 
@@ -60,10 +60,10 @@ test('never asks to sign with blind signing off, the wrong app, address or model
   }
 });
 
-test('reads the destination from the Ethereum app, confirmed on the device', async () => {
-  const f = fake({ app: ETHEREUM_APP });
+test('reads the destination from Eth Recovery, confirmed on the device', async () => {
+  const f = fake({ app: RECOVERY.app });
   const address = await readAddress({
-    transportFactory: f.factory, app: ETHEREUM_APP, path: ethereumPath(2), ms: 5000,
+    transportFactory: f.factory, app: RECOVERY.app, path: ethereumPath(2), ms: 5000,
   });
   assert.equal(address, wallet.address);
   // P1=01 display, path 44'/60'/2'/0/0.
@@ -94,4 +94,31 @@ test('names the USDT contract in the screens for a USDT transfer', () => {
   assert.deepEqual(rows[0], ['Selector', 'A9059CBB']);
   assert.equal(rows[2][1], '00:00:00:0EEE53A0'); // 250,500,000 units is 0x0EEE53A0
   assert.deepEqual(rows[5], ['To (the USDT token, not the new address)', '0xdAC17F958D2ee523a2206206994597C13D831ec7']);
+});
+
+test('hands the page the address before the device asks for approval', async () => {
+  const f = fake({ app: RECOVERY.app });
+  const seen = [];
+  await readAddress({
+    transportFactory: f.factory, app: RECOVERY.app, path: ethereumPath(0), ms: 5000,
+    onAddress: (address) => seen.push({ address, asked: f.apdus.some((a) => a.startsWith('e00201')) }),
+  });
+  assert.deepEqual(seen, [{ address: wallet.address, asked: false }]);
+  assert.ok(f.apdus.some((a) => a.startsWith('e00200')));
+  assert.ok(f.apdus.some((a) => a.startsWith('e00201')));
+});
+
+test('takes a destination only from a Ledger that still gives the connected address', async () => {
+  const read = (f, address) => readAddress({
+    transportFactory: f.factory, app: RECOVERY.app, path: ethereumPath(0), ms: 5000,
+    expect: { path: RECOVERY.path, address },
+  });
+  const other = fake({ app: RECOVERY.app });
+  await assert.rejects(read(other, getAddress(`0x${'22'.repeat(20)}`)), /no longer gives the address/);
+  assert.ok(!other.apdus.some((a) => a.startsWith('e00201'))); // the device is never asked to approve
+
+  const same = fake({ app: RECOVERY.app });
+  assert.equal(await read(same, wallet.address), wallet.address);
+  // Read silently at the Harmony path (44'/1023'), before the destination.
+  assert.ok(same.apdus.find((a) => a.startsWith('e002')).includes('8000002c800003ff'));
 });

@@ -41,11 +41,11 @@ section { background: #fff; border: 1px solid var(--border); border-radius: 14px
 label { display: block; margin-top: 1rem; font-size: 14px; font-weight: 500; }
 input:not([type='checkbox']) { width: 100%; min-height: 44px; margin-top: 8px; padding: 10px 12px; border: 1px solid #ccd9d0; border-radius: 7px; background: #fff; color: #293e31; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* The token choice decides what is sent, so it is made hard to miss. */
-.token { margin: 1rem 0; padding: 0.75rem 1rem 1rem; border: 2px solid var(--green); border-radius: 10px; background: var(--light); }
+.token { display: flex; align-items: center; gap: 1rem; margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border: 2px solid var(--green); border-radius: 10px; background: var(--light); }
 .token label { margin: 0; font-size: 1.15rem; font-weight: 700; color: #16392b; }
-.select { position: relative; margin-top: 8px; }
+.select { position: relative; flex: 1; }
 .select::after { content: ''; position: absolute; right: 20px; top: 50%; width: 11px; height: 11px; margin-top: -9px; border: solid var(--green); border-width: 0 3px 3px 0; transform: rotate(45deg); pointer-events: none; }
-select { appearance: none; width: 100%; min-height: 56px; padding: 10px 52px 10px 16px; border: 2px solid var(--green); border-radius: 8px; background: #fff; color: #16392b; font: inherit; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+select { appearance: none; width: 100%; min-height: 44px; padding: 6px 52px 6px 14px; border: 2px solid var(--green); border-radius: 8px; background: #fff; color: #16392b; font: inherit; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
 select:disabled { opacity: 0.5; cursor: default; }
 input[type='checkbox'] { accent-color: var(--green); flex-shrink: 0; }
 button { font: inherit; font-size: 14px; font-weight: 550; min-height: 40px; padding: 8px 14px; margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: #45624f; cursor: pointer; }
@@ -56,11 +56,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.loading:disabled { opacity: 0.75; }
 .row { display: flex; gap: 0.5rem; align-items: center; margin-top: 8px; }
 .row input:not([type='checkbox']) { margin-top: 0; }
-.row button { margin-top: 0; min-height: 44px; }
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 4px; border-radius: 8px; background: #f1f4f2; }
-.tabs button { flex: 1; margin: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-weight: 500; }
-.tabs button[aria-pressed='true'], .tabs button[aria-pressed='true']:hover:not(:disabled) { background: #fff; color: #264f3b; font-weight: 600; box-shadow: 0 1px 4px #20372b12; }
+.row button { margin-top: 0; min-height: 44px; white-space: nowrap; }
 .check { display: flex; gap: 0.5rem; align-items: baseline; }
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.75rem; }
+.account label, body.working #wizard .account label { margin: 0; }
+#account { width: 5rem; margin: 0; }
+#amount:disabled { background: #f1f4f2; cursor: default; }
+.check.next { padding: 0.5rem 0.75rem; border: 2px solid var(--green); border-radius: 8px; }
 dt { font-size: 0.85rem; color: var(--muted); }
 dd { margin: 0 0 0.5rem; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; }
@@ -82,12 +84,17 @@ code, a, .note, #log { overflow-wrap: anywhere; }
 .info > div { position: absolute; z-index: 1; top: calc(100% + 0.4rem); left: 0; right: 0; padding: 0.75rem 1rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 20px #1833261f; font-size: 0.9rem; }
 .info > div p { margin: 0 0 0.5rem; }
 .info > div p:last-child { margin: 0; }
-/* Which Ledger app to open: made to stand out, with a different colour for each app. */
+/* Which Ledger app to open: made to stand out. */
 .app { margin: 0.9rem 0; padding: 0.75rem 1rem; border: 2px solid var(--green); border-radius: 10px; background: var(--light); font-size: 1.05rem; line-height: 2; }
 .app::before { content: 'On your Ledger'; display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
 .app-name { display: inline-block; padding: 0 0.55rem; border-radius: 6px; background: var(--green); color: #fff; line-height: 1.7; white-space: nowrap; }
-.app-name.ethereum { background: #3f4fb5; }
-#vault-info { white-space: pre-line; }
+#vault-info { margin-top: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 10px; overflow-wrap: anywhere; }
+#vault-info:empty { display: none; }
+#vault-info strong { display: block; font-size: 0.95rem; }
+#vault-info dl { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 0.25rem 0; }
+#vault-info dt { font-size: 0.75rem; }
+#vault-info dd { margin: 0; font-weight: 700; }
+#vault-info small { display: block; color: var(--muted); }
 #latest { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
 section > details > summary { cursor: pointer; font-size: 0.9rem; }
 #log { font-size: 0.9rem; margin-top: 0.5rem; }
@@ -95,12 +102,47 @@ button.loading::after { content: ''; display: inline-block; width: 0.9em; height
 @keyframes spin { to { transform: rotate(360deg); } }
 .feedback { margin: 0.5rem 0 0; }
 .feedback:empty { display: none; }
-ol.app { padding-left: 2.25rem; }
-ol.app::before { margin-left: -1.25rem; }
 .note.error { color: var(--bad); }
 .note.ok { color: var(--good); }
-li.done::after { content: '\00a0\2713'; color: var(--good); font-weight: 700; }
+/* One step at a time: where the user is, and the one button that moves on. */
+.progress { display: flex; gap: 6px; list-style: none; margin: 0 0 1.25rem; padding: 0; }
+.progress li { flex: 1; padding-top: 6px; border-top: 4px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+.progress li.past { border-color: #8fbfa6; }
+.progress li.past::after { content: '\00a0\2713'; color: var(--good); }
+.progress li[aria-current='step'] { border-color: var(--green); color: var(--green); font-weight: 700; }
+#notice:empty, #amount-problem:empty, #no-gas:empty { display: none; }
+.verify { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 2px solid var(--warn); border-radius: 10px; background: #fff6e7; }
+.verify code { display: block; margin: 0.25rem 0; font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+/* Who sends and who receives, kept small so that the amount stays in view. */
+.route { border: 1px solid var(--border); border-radius: 10px; }
+.party { padding: 0.5rem 0.75rem; }
+.party + .party { border-top: 1px solid var(--border); background: var(--light); border-radius: 0 0 9px 9px; }
+.party-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; font-size: 0.85rem; color: var(--muted); }
+.party-head strong { font-size: 1rem; color: #16392b; overflow-wrap: anywhere; }
+.party code { display: block; font-size: 0.8rem; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+button.choice { display: block; margin: 0; padding: 1rem; border: 2px solid var(--green); border-radius: 10px; text-align: left; }
+.choice strong { display: block; font-size: 1.1rem; color: #16392b; }
+.choice span { font-weight: 400; color: var(--muted); }
+.nav { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 1.25rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+.nav button:last-child { margin-left: auto; min-width: 12rem; }
+button.link { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--green); font: inherit; text-decoration: underline; }
+.before, .advanced { margin-top: 1rem; font-size: 0.9rem; }
+.before summary, .advanced summary { cursor: pointer; color: var(--muted); }
+body.working .topbar { min-height: 0; padding-top: 8px; padding-bottom: 8px; }
+body.working main { padding-top: 12px; }
+body.working main > .head { display: none; }
+body.working #wizard { padding-top: 14px; }
+body.working #wizard h2 { margin: 0 0 0.5rem; }
+body.working #wizard .progress { margin-bottom: 0.75rem; }
+body.working #wizard .note { margin: 0.4rem 0; }
+body.working #wizard label:not(.check) { margin-top: 0.5rem; }
+body.working #wizard .token label { margin: 0; }
+body.working #wizard .nav { margin-top: 0.5rem; padding-top: 0; border-top: 0; }
+.tool-nav button { margin: 0 0 0 10px; min-height: 36px; padding: 6px 12px; }
 @media (max-width: 760px) {
+  .choices { grid-template-columns: 1fr; }
+  .progress li { font-size: 0.7rem; }
   .topbar { flex-direction: column; align-items: flex-start; padding: 16px 20px; }
   .brand { font-size: 20px; }
   .brand-mark { width: 32px; height: 32px; margin-right: 3px; }
